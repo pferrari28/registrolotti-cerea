@@ -1037,7 +1037,7 @@ function aggiornaBancali(){            // Spedizioni: forme per bancale + n. ban
   const sp = postazione() === 'SPEDIZIONI', st = postazione() === 'STAGIONATURA';
   document.querySelectorAll('.banc').forEach(b => { b.hidden = b.classList.contains('bnc-nb') ? !(sp || st) : !sp; });
 }
-const bancObbl = forn => postazione() === 'STAGIONATURA' && !isTrentin(forn);      // il foglio si stampa (e quindi i bancali servono) tranne per Trentin
+const bancObbl = forn => STAMPA_BANCALI && postazione() === 'STAGIONATURA' && !isTrentin(forn);      // il foglio si stampa (e quindi i bancali servono) tranne per Trentin
 const fornDi = p => p === 'i' ? ((LOTTI.find(x => x.id === SEL_PARTITA) || {}).fornitore || '') : p === 'z' ? (ING_FORN.z || '') : ctxBlocco(p).forn;
 function controllaBancali(p, forn){
   if (!bancObbl(forn)) return;
@@ -1127,10 +1127,11 @@ const mediaLotto = l => {                  // con i dati dei bancali: (kg ÷ ban
   return (l.um === 'f' && Number(l.qta) > 0) ? Number(l.qta_kg) / Number(l.qta) : null;
 };
 const testoMedia = l => { const m = mediaLotto(l); return m === null ? '' : `media peso ${fmtIT(m, 2, 2)} kg`; };
+const STAMPA_BANCALI = false;   // Cerea: per ora nessuna stampa del foglio bancale (Spedizioni e Stagionatura); rimettere true per riattivarla
 let STAMPA77 = null;
 function successo({ titolo, grande, dettaglio, avviso, righe, fisso, stampa, stampa77 }){
-  STAMPA77 = stampa77 && stampa77.length ? stampa77 : null;   // Stagionatura: il foglio Mod. 77-P parte quando si preme OK
-  if (stampa && stampa.length) setTimeout(() => stampaConferma(stampa), 400);   // solo Spedizioni: il foglio parte appena il lotto è registrato
+  STAMPA77 = STAMPA_BANCALI && stampa77 && stampa77.length ? stampa77 : null;   // Stagionatura: il foglio Mod. 77-P parte quando si preme OK
+  if (STAMPA_BANCALI && stampa && stampa.length) setTimeout(() => stampaConferma(stampa), 400);   // solo Spedizioni: il foglio parte appena il lotto è registrato
   $('success-title').textContent = titolo;
   $('success-big').textContent = grande || '';
   $('success-detail').textContent = dettaglio || '';
@@ -1265,7 +1266,7 @@ function lottoFields(p, opts = {}){
     <div><label>Scadenza / TMC${scadReq(p)}</label><input class="dt-in" id="${p}-scad" placeholder="gg-mm-aaaa" autocomplete="off"><div class="field-err" id="${p}-scad-err" hidden></div></div>
     <div><label>${KG_LABEL}</label>${kgInput(p + '-kg')}</div>
     <div><label>Quantità *</label><div class="qta-um"><input id="${p}-qta" inputmode="numeric" autocomplete="off"><select id="${p}-um"><option value="f">forme (f)</option><option value="ct">cartoni (ct)</option><option value="pz">pezzi (pz)</option></select></div></div>
-    ${p === 'e' ? '' : `<div class="banc bnc-fpb" hidden><label>Forme per bancale</label><input id="${p}-fpb" inputmode="numeric" autocomplete="off"></div><div class="banc bnc-nb" hidden><label>N. bancali<span class="nb-req" id="${p}-nb-req"> *</span></label><input id="${p}-nb" inputmode="numeric" autocomplete="off"></div>`}
+    ${p === 'e' ? '' : `<div class="banc bnc-fpb" hidden><label>Forme per bancale</label><input id="${p}-fpb" inputmode="numeric" autocomplete="off"></div>`}
     <div class="s4 lf-extra" id="${p}-lf-extra" hidden></div>
     <div><label>Temp. prodotto (°C) *</label><input id="${p}-temp" inputmode="decimal" autocomplete="off"></div>
     <div><label>Stato igienico mezzo e infestanti</label><select class="esito" id="${p}-igiene">${esitoOpts}</select></div>
@@ -1288,7 +1289,7 @@ function ingressoFields(p){
     <div><label>Integrità imballo / prodotto / bancali</label><select class="esito" id="${p}-integrita">${esitoOpts}</select></div>
     <div><label>Addetto (sigla o nome) *</label><input class="uc" id="${p}-addetto" maxlength="40" autocomplete="off"></div>
     <div class="notebox" id="${p}-notebox"${postazione() !== 'STAGIONATURA' ? ' hidden' : ''}><label>Note</label><input class="uc" id="${p}-note" maxlength="120" autocomplete="off"></div>
-    ${p === 'x' ? '' : `<div class="banc bnc-nb" hidden><label>N. bancali<span class="nb-req" id="${p}-nb-req"> *</span></label><input id="${p}-nb" inputmode="numeric" autocomplete="off"></div>`}
+    
     <div class="mediabox"><label>Media peso prodotto</label><input id="${p}-media" readonly tabindex="-1" placeholder="kg ÷ forme"><small id="${p}-media-note"></small></div>
   </div>`;
 }
@@ -1500,7 +1501,7 @@ function addProduzione(){
       <div><label>Scadenza / TMC${scadReq(p)}</label><input class="dt-in" id="${p}-scad" placeholder="gg-mm-aaaa" autocomplete="off"><div class="field-err" id="${p}-scad-err" hidden></div></div>
       <div><label>${KG_LABEL}</label>${kgInput(p + '-kg')}</div>
       <div><label>Quantità *</label><input id="${p}-qta" inputmode="numeric" autocomplete="off"></div>
-      <div class="banc bnc-fpb" hidden><label>Forme per bancale</label><input id="${p}-fpb" inputmode="numeric" autocomplete="off"></div><div class="banc bnc-nb" hidden><label>N. bancali<span class="nb-req" id="${p}-nb-req"> *</span></label><input id="${p}-nb" inputmode="numeric" autocomplete="off"></div>
+      <div class="banc bnc-fpb" hidden><label>Forme per bancale</label><input id="${p}-fpb" inputmode="numeric" autocomplete="off"></div>
       <div class="s4 lf-extra" id="${p}-lf-extra" hidden></div>
       <div class="notebox" id="${p}-notebox"${postazione() !== 'STAGIONATURA' ? ' hidden' : ''}><label>Note</label><input class="uc" id="${p}-note" maxlength="120" autocomplete="off"></div>
       <div class="mediabox"><label>Media peso prodotto</label><input id="${p}-media" readonly tabindex="-1" placeholder="kg ÷ forme"><small id="${p}-media-note"></small></div>
