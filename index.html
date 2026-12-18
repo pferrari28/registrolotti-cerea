@@ -965,7 +965,7 @@ function cercaIn(campi, q){      // la ricerca ignora gli spazi: «BS634» trova
   if (campi.join(' ').toLowerCase().includes(ql)) return true;          // come prima (anche testo che attraversa più campi)
   const qs = senzaSpazi(ql); return !!qs && campi.some(c => senzaSpazi(c).includes(qs));
 }
-const codice = (anno, prog) => String(anno).padStart(2, '0') + 'P' + prog;
+const codice = (anno, prog) => String(prog);          // CEREA: numerazione semplice 1, 2, 3… senza anno né lettere
 function annoEff(){ return Math.max(parseInt(CONFIG.anno_lotto, 10) || 27, new Date().getFullYear() % 100); }
 function inizioDi(anno){ const r = SERIE.find(x => Number(x.anno) === Number(anno)); return r && Number(r.inizio) > 1 ? Number(r.inizio) : 1; }
 function nextProg(anno){
@@ -1866,7 +1866,7 @@ function renderRegistro(){
   const forme = rows.reduce((s, l) => s + (l.um === 'f' ? Number(l.qta || 0) : 0), 0);
   $('reg-count').textContent = `${fmtNum(rows.length, 0)} righe · ${fmtKg(kg)} kg totali · ${fmtNum(forme, 0)} forme totali`;
   if (document.body.classList.contains('mob-paolo')) renderCards(rows); else if ($('reg-cards').innerHTML) $('reg-cards').innerHTML = '';
-  $('reg-sub').textContent = 'Mod. 11-P – Scheda controllo materie prime all\'arrivo' + (REG.serie === 'all' ? '' : ' · serie ' + REG.serie + 'P');
+  $('reg-sub').textContent = 'Mod. 11-P – Scheda controllo materie prime all\'arrivo' + (REG.serie === 'all' ? '' : ' · serie ' + REG.serie);
 }
 function rigaRegistro(l){
   const n = (INGR_BY[l.id] || []).length;
@@ -1921,9 +1921,9 @@ function renderArchivio(){
   const anni = [...new Set(LOTTI.map(l => Number(l.anno)))].filter(x => x < a).sort((x, y) => y - x);
   $('arch-list').innerHTML = anni.length ? '<div class="arch-list">' + anni.map(y => {
     const r = LOTTI.filter(l => Number(l.anno) === y), d = r.map(l => l.data_arrivo).sort();
-    return `<a class="arch-card" href="#archivio-${y}"><b>${2000 + y}</b><span>Serie ${y}P · ${fmtNum(r.length, 0)} lott${r.length === 1 ? 'o' : 'i'}</span><span>dal ${fmtData(d[0])} al ${fmtData(d[d.length - 1])}</span></a>`;
+    return `<a class="arch-card" href="#archivio-${y}"><b>${2000 + y}</b><span>Serie ${y} · ${fmtNum(r.length, 0)} lott${r.length === 1 ? 'o' : 'i'}</span><span>dal ${fmtData(d[0])} al ${fmtData(d[d.length - 1])}</span></a>`;
   }).join('') + '</div>'
-    : `<p class="hint" style="margin:0">Nessun anno in archivio. Il registro ${2000 + a} (serie ${a}P) verrà archiviato in automatico dal 1° gennaio ${2001 + a}.</p>`;
+    : `<p class="hint" style="margin:0">Nessun anno in archivio. Il registro ${2000 + a} (serie ${a}) verrà archiviato in automatico dal 1° gennaio ${2001 + a}.</p>`;
 }
 
 // --- Frazionate ---
@@ -2293,7 +2293,7 @@ function renderConteggio(){
   renderFornitori();
   const serie = [...new Set(LOTTI.map(l => l.anno))].sort((x, y) => y - x);
   $('cont-serie').innerHTML = serie.length ? serie.map(s => { const r = LOTTI.filter(l => l.anno === s), p = r.filter(l => l.progressivo != null).length;
-    return `<tr><td><b>${s}P</b>${s === a ? ' <span class="badge">in corso</span>' : ''}</td><td class="num"><b>${fmtNum(r.length, 0)}</b></td><td class="num">${fmtNum(p, 0)}</td><td class="num">${fmtNum(r.length - p, 0)}</td><td class="num">${fmtNum(r.filter(l => l.frazionata).length, 0)}</td></tr>`; }).join('')
+    return `<tr><td><b>${s}</b>${s === a ? ' <span class="badge">in corso</span>' : ''}</td><td class="num"><b>${fmtNum(r.length, 0)}</b></td><td class="num">${fmtNum(p, 0)}</td><td class="num">${fmtNum(r.length - p, 0)}</td><td class="num">${fmtNum(r.filter(l => l.frazionata).length, 0)}</td></tr>`; }).join('')
     : '<tr class="empty-row"><td colspan="5">Nessun lotto registrato.</td></tr>';
 }
 function datiFornitori(){
@@ -2417,7 +2417,7 @@ function renderVerifiche(){
   if (!isAdmin() && !isQualita()) return;
   const sel = $('ver-serie');
   if (VER.serie === null) VER.serie = String(annoEff());
-  if (document.activeElement !== sel) { sel.innerHTML = '<option value="all">Tutte</option>' + serieOptions().map(a => `<option value="${a}">${a}P</option>`).join(''); sel.value = VER.serie; }
+  if (document.activeElement !== sel) { sel.innerHTML = '<option value="all">Tutte</option>' + serieOptions().map(a => `<option value="${a}">${a}</option>`).join(''); sel.value = VER.serie; }
   document.querySelectorAll('#ver-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === VER.vista));
   let rows = righeVerifica().filter(x => VER.serie === 'all' || x.l.anno === Number(VER.serie));
   const tot = rows.length, da = rows.filter(x => !x.v).length;
@@ -2521,7 +2521,7 @@ $('sto-aggiorna').addEventListener('click', caricaStorico);
 $('btn-anno').addEventListener('click', () => {
   const a = annoEff();
   openModal(`<h2>Serie lotti e numero di partenza</h2>
-    <p style="margin:0 0 12px;line-height:1.45">I nuovi lotti avranno la forma <b>AAP + numero</b> (es. 26P1). Serie attuale: <b>${a}P</b>${inizioDi(a) > 1 ? `, parte da <b>${codice(a, inizioDi(a))}</b>` : ''}.<br>
+    <p style="margin:0 0 12px;line-height:1.45">I nuovi lotti avranno un <b>numero progressivo</b> (es. 1, 2, 3…). Serie attuale: <b>${a}</b>${inizioDi(a) > 1 ? `, parte da <b>${codice(a, inizioDi(a))}</b>` : ''}.<br>
     <span style="color:var(--muted);font-size:.85rem">Dal 1° gennaio di ogni anno la serie passa da sola all'anno nuovo e riparte da 1 (es. 27P1); il registro dell'anno prima va nell'Archivio.</span></p>
     <div class="mm-grid">
       <div><label>Anno (ultime due cifre)</label><input id="anno-in" inputmode="numeric" maxlength="2" value="${a}"></div>
@@ -2792,7 +2792,7 @@ function ripristina(id){
   openModal(`<h2>Ripristina il lotto ${esc(l.lotto_trentin)}</h2>
     <p style="margin:0 0 12px;line-height:1.5">${esc(l.fornitore)} · ${esc(l.prodotto)} · ${fmtKg(l.qta_kg)} kg${l.frazionata ? ' · consegna frazionata (con i suoi ingressi)' : ''}</p>
     ${conf ? `<div class="warn-box" style="background:var(--warn-bg);border-radius:6px;padding:10px 12px;margin:0 0 12px;line-height:1.45"><b>Il lotto ${esc(l.lotto_trentin)} è già stato assegnato a un altro lotto.</b><br>Scegli un numero libero per il lotto da ripristinare (serie ${l.anno}P):</div>
-      <label>Nuovo numero lotto</label><div style="display:flex;align-items:center;gap:8px"><b>${l.anno}P</b><input id="rp-n" inputmode="numeric" value="${nextProg(l.anno)}" style="max-width:120px"></div>`
+      <label>Nuovo numero lotto</label><div style="display:flex;align-items:center;gap:8px"><input id="rp-n" inputmode="numeric" value="${nextProg(l.anno)}" style="max-width:120px"></div>`
       : `<p style="margin:0 0 12px">Il lotto tornerà nel registro con il suo codice <b>${esc(l.lotto_trentin)}</b>.</p>`}
     <div class="modal-btns" style="margin-top:14px"><button class="btn sm" id="rp-ok" style="margin-top:0">Ripristina</button><button class="btn ghost sm" id="rp-no" style="margin-top:0">Annulla</button></div>
     <div class="msg err" id="rp-msg"></div>`, true);
@@ -3239,8 +3239,8 @@ $('btn-excel').addEventListener('click', () => {
       Number(l.qta_kg), Number(l.qta), UM[l.um], l.temp === null ? '' : Number(l.temp), l.igiene === 'reg' ? 'reg.' : 'non reg.', l.integrita === 'reg' ? 'reg.' : 'non reg.', l.addetto || '', noteTesto(l, '\n')].concat(isAdmin() ? [repSigla(regDa(l))] : [])));
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [16, 12, 28, 16, 34, 14, 14, 16, 12, 10, 10, 9, 10, 18, 18, 14, 30, 10].map(w => ({ wch: w }));
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, REG.serie === 'all' ? 'Registro' : 'Registro ' + REG.serie + 'P');
-  XLSX.writeFile(wb, 'Registro_lotti_' + (REG.serie === 'all' ? 'tutti' : REG.serie + 'P') + '_' + oggiISO() + '.xlsx');
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, REG.serie === 'all' ? 'Registro' : 'Registro ' + REG.serie);
+  XLSX.writeFile(wb, 'Registro_lotti_' + (REG.serie === 'all' ? 'tutti' : REG.serie) + '_' + oggiISO() + '.xlsx');
 });
 
 // ---------- avvio ----------
